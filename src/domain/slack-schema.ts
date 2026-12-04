@@ -63,6 +63,10 @@ export const Attachment = Schema.Struct({
   title: Schema.optionalKey(Schema.String),
   text: Schema.optionalKey(Schema.String),
   fallback: Schema.optionalKey(Schema.String),
+  is_share: Schema.optionalKey(Schema.Boolean),
+  is_msg_unfurl: Schema.optionalKey(Schema.Boolean),
+  author_name: Schema.optionalKey(Schema.String),
+  footer: Schema.optionalKey(Schema.String),
 });
 
 /**

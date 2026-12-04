@@ -104,6 +104,50 @@ test("falls back to attachment text when a message carries only an attachment", 
   expect(row?.message).toBe("Change #42 — update the parser");
 });
 
+test("keeps a forwarded message under the text its sharer wrote", () => {
+  const [row] = searchRows(
+    [
+      {
+        ts: "1700000000.123456",
+        user: "U00000001",
+        channel: { name: "project-alpha" },
+        text: "FYI latest customer ask",
+        attachments: [
+          {
+            is_share: true,
+            author_name: "Example Customer",
+            footer: "Thread in ext-customer",
+            text: "Can we join the beta?",
+          },
+          { title: "Example link", text: "a link preview" },
+        ],
+      },
+    ],
+    { people: people({ U00000001: "First User" }) }
+  );
+
+  expect(row?.message).toBe(
+    "FYI latest customer ask\n> Example Customer (Thread in ext-customer): Can we join the beta?"
+  );
+});
+
+test("keeps a linked message that Slack unfurled", () => {
+  const [row] = searchRows(
+    [
+      {
+        ts: "1700000000.123456",
+        user: "U00000001",
+        channel: { name: "project-alpha" },
+        text: "this one too",
+        attachments: [{ is_msg_unfurl: true, author_name: "Example Customer", text: "Our connectors are gone" }],
+      },
+    ],
+    { people: people({ U00000001: "First User" }) }
+  );
+
+  expect(row?.message).toBe("this one too\n> Example Customer: Our connectors are gone");
+});
+
 test("renders channel history oldest-first with resolved authors and permalinks", () => {
   expect(
     historyRows(
