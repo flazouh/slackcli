@@ -175,15 +175,34 @@ const attachmentText = (attachments: ReadonlyArray<typeof Attachment.Type>): str
     .join("\n");
 
 /**
+ * A forwarded or linked message arrives as a shared or unfurled attachment beside the sharer's own
+ * text, and it is usually the content the reader needs, so it is kept as a
+ * quote naming who wrote it and where.
+ */
+const sharedText = (attachment: typeof Attachment.Type): string => {
+  const source = [attachment.author_name, attachment.footer && `(${attachment.footer})`]
+    .filter(Boolean)
+    .join(" ");
+  const text = attachment.text ?? attachment.fallback ?? "";
+  return prefixLines(source ? `${source}: ${text}` : text, "> ");
+};
+
+/**
  * Blocks first, because Slack's `text` is only a flat fallback: for a long post
  * it arrives with every paragraph break replaced by a space, while the blocks
- * still carry the structure. Text and attachments cover the messages that have
- * no blocks, or blocks holding nothing readable such as a lone image.
+ * still carry the structure. Other attachments, such as link previews, cover
+ * only the messages that have no blocks or text of their own.
  */
-export const messageText = (message: TextBearing): string =>
-  (blockText(message.blocks ?? null, "\n").trim() ||
-    message.text ||
-    attachmentText(message.attachments ?? [])).trim();
+const isMessage = (attachment: typeof Attachment.Type): boolean =>
+  attachment.is_share === true || attachment.is_msg_unfurl === true;
+
+export const messageText = (message: TextBearing): string => {
+  const attachments = message.attachments ?? [];
+  const own = (blockText(message.blocks ?? null, "\n").trim() || message.text || "").trim();
+  const shared = attachments.filter(isMessage).map(sharedText);
+  const body = own || attachmentText(attachments.filter((attachment) => !isMessage(attachment)));
+  return [body, ...shared].filter(Boolean).join("\n").trim();
+};
 
 /**
  * The text, then one line per file. `NO_TEXT` is left only for a message that
