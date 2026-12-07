@@ -12,6 +12,7 @@ export interface LoginInput {
   readonly token: string | undefined;
   readonly cookie: string | undefined;
   readonly orgToken: string | undefined;
+  readonly browser: boolean;
 }
 
 const HOST_HELP = "Slack host, as in acme.slack.com";
@@ -22,6 +23,10 @@ const HOST_HELP = "Slack host, as in acme.slack.com";
  * holding a live Slack credential is exactly what this command exists to avoid.
  */
 export const collect = Effect.fn("login.collect")(function* (input: LoginInput) {
+  if (input.browser) {
+    return SlackSession.make({ host: input.host ?? "app.slack.com", auth: { kind: "browser" } });
+  }
+
   const host =
     input.host ?? (yield* Prompt.text({ message: HOST_HELP, default: "slack.com" }));
 
@@ -75,6 +80,9 @@ export const verify = (
       // session carries what auth.test just answered.
       session: SlackSession.make({
         ...session,
+        ...(session.auth.kind === "browser" && identity.url !== undefined
+          ? { host: new URL(identity.url).host }
+          : {}),
         workspaceId: identity.team_id,
         ...(identity.enterprise_id ? { orgId: identity.enterprise_id } : {}),
       }),

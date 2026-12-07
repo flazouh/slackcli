@@ -9,6 +9,14 @@ export class CredentialUnavailable extends Data.TaggedError("CredentialUnavailab
 }> {}
 
 /**
+ * A browser login is stored, but Slack is signed out in its ego tab. The tab is
+ * handed to the user, who signs in there.
+ */
+export class BrowserSignedOut extends Data.TaggedError("BrowserSignedOut")<{
+  readonly space: string;
+}> {}
+
+/**
  * A credential was found but Slack rejected it. The fix is re-authentication,
  * not a retry, so it is a distinct tag from a transport failure.
  */
@@ -76,6 +84,7 @@ export class WriteNotConfirmed extends Data.TaggedError("WriteNotConfirmed")<{
 }> {}
 
 export type SlackCallError =
+  | BrowserSignedOut
   | CredentialUnavailable
   | SlackApiFailure
   | SlackAuthExpired
@@ -106,8 +115,10 @@ const MESSAGES: {
 } = {
   CredentialUnavailable: (error) =>
     `No Slack credentials found (${error.source}: ${error.detail}). Set SLACK_TOKEN, or run: slackcli login`,
+  BrowserSignedOut: (error) =>
+    `Slack is signed out in the ego browser. Sign in to Slack in ego task space ${error.space}, then run the command again`,
   SlackAuthExpired: (error) =>
-    `Slack rejected the credential (${error.slackError}). Run: slackcli login`,
+    `Slack rejected the credential (${error.slackError}). Run: slackcli login, or sign in to Slack in the ego browser and run: slackcli login --browser`,
   SlackRateLimited: (error) =>
     `Slack is rate limiting ${error.method}. Retry in ${error.retryAfterSeconds}s.`,
   SlackApiFailure: (error) => `Slack refused ${error.method}: ${error.slackError}`,

@@ -27,7 +27,7 @@ export const preferredScope = (method: string): TokenScope =>
  * method. Leaving it out silently breaks `activity.feed` and
  * `conversations.view` on Enterprise Grid.
  */
-const WRONG_TOKEN_ERRORS: ReadonlySet<string> = new Set([
+export const WRONG_TOKEN_ERRORS: ReadonlySet<string> = new Set([
   "team_is_restricted",
   "enterprise_is_restricted",
   "not_allowed_token_type",

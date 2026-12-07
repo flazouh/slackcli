@@ -47,6 +47,13 @@ Two kinds of credential work.
   (the token, under `localConfig_v2` → `teams`) and the `d` cookie.
 - An **OAuth token**, `xoxp-` for a user or `xoxb-` for a bot. No cookie needed.
   Some read paths are unavailable to it, and the activity feed is one of them.
+- A **browser login**, from `slackcli login --browser`. Some Enterprise Grid
+  orgs end a session when its `d` cookie is used outside the browser: Slack
+  answers HTTP 403 and signs the browser out. With a browser login, every call
+  runs inside the signed-in Slack tab of the ego browser (`ego-browser`)
+  task space named `slackcli`, and the stored file holds no token. Sign in to
+  Slack in that space first. Set `EGO_BROWSER` to run another command, such as
+  `ssh mac ego-browser`. Each call takes about a second.
 
 The credential is checked against `auth.test` before it is stored, so a token
 Slack refuses never reaches the file. It lands in

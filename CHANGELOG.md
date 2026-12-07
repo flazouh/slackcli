@@ -4,6 +4,7 @@ This file records user-visible package changes.
 
 ## Unreleased
 
+- Add `slackcli login --browser`. Every call then runs inside the signed-in Slack tab of the ego browser task space `slackcli`, and the stored session holds no token. Use it on an Enterprise Grid org that answers HTTP 403 to a copied token and cookie and then signs the browser out. Downloads go through the same tab. When Slack is signed out there, commands say so and name the task space to sign in to.
 - Message links are now Slack's own permalink form, `https://<workspace>.slack.com/archives/<channel>/p<ts>`, which opens the message in the browser and the app. The old `app.slack.com/client/<id>/<channel>/p<ts>` links did not open the message. A reply's link carries `thread_ts` and `cid`, also in `read` and `thread`, so it opens in its thread.
 - Add `editedAt` to message rows (`read`, `thread`, `mentions`, `inbox`, `since`) when a person edited the message. `search` rows have none, because Slack's search results do not carry it. Text output prints `(edited HH:MM)` next to the time. Slack gives no edit time for a bot that rewrites its own message.
 - `since` returns messages edited inside the window, not only those posted in it. It reads conversations from `--lookback` (default `6h`) before the window to find them, and reads a busy thread past its first 200 replies.
