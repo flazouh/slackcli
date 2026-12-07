@@ -392,6 +392,11 @@ const login = Command.make(
       Flag.optional,
       Flag.withDescription("Enterprise Grid org token, for org-wide reads")
     ),
+    browser: Flag.boolean("browser").pipe(
+      Flag.withDescription(
+        "Send every call through the signed-in Slack tab in the ego browser, and store no token"
+      )
+    ),
   },
   Effect.fn("login")(function* (config) {
     const entered = yield* collect({
@@ -399,6 +404,7 @@ const login = Command.make(
       token: Option.getOrUndefined(config.token),
       cookie: Option.getOrUndefined(config.cookie),
       orgToken: Option.getOrUndefined(config.orgToken),
+      browser: config.browser,
     });
 
     // The credential being checked is not the process credential, so this call

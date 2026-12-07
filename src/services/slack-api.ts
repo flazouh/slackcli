@@ -15,6 +15,7 @@ import { AuthTestPayload, ResponseEnvelope } from "../domain/slack-schema.ts";
 import { cookieHeader, tokenCandidates, workspaceLinkHost } from "../domain/session.ts";
 import type { SlackSession } from "../domain/session.ts";
 import { isExpiredCredential, isWrongTokenError, preferredScope } from "../domain/token-scope.ts";
+import { browserCall, browserDownload } from "./browser-transport.ts";
 import { SlackCredentials } from "./credentials.ts";
 
 export type SlackParams = Readonly<Record<string, string | number | boolean | undefined>>;
@@ -141,6 +142,22 @@ const sendWith = <A, E extends SlackTransportError>(
       )
     );
 
+    return yield* interpret(call, response.status, body);
+  });
+
+const interpret = <A>(
+  call: SlackCall<A>,
+  status: number,
+  body: unknown
+): Effect.Effect<A, SlackCallError> =>
+  Effect.gen(function* () {
+    if (body === null || body === undefined) {
+      return yield* new SlackResponseInvalid({
+        method: call.method,
+        detail: `HTTP ${status} body was not JSON`,
+      });
+    }
+
     // Slack reports failure inside a 200 response, so the envelope is always
     // decoded before the payload.
     const envelope = yield* decodeEnvelope(body).pipe(
@@ -148,7 +165,7 @@ const sendWith = <A, E extends SlackTransportError>(
         () =>
           new SlackResponseInvalid({
             method: call.method,
-            detail: `HTTP ${response.status} body carried no ok field`,
+            detail: `HTTP ${status} body carried no ok field`,
           })
       )
     );
@@ -181,6 +198,12 @@ export const runCall = <A, E extends SlackTransportError>(
   session: SlackSession,
   call: SlackCall<A>
 ): Effect.Effect<A, SlackCallError> => {
+  if (session.auth.kind === "browser") {
+    return browserCall(call.method, formFields(call.params), preferredScope(call.method)).pipe(
+      Effect.flatMap((answer) => interpret(call, answer.status, answer.body))
+    );
+  }
+
   const candidates = tokenCandidates(session.auth, preferredScope(call.method));
 
   const attempt = (index: number): Effect.Effect<A, SlackCallError> => {
@@ -235,6 +258,24 @@ export const runDownload = <E extends SlackTransportError>(
   session: SlackSession,
   url: string
 ): Effect.Effect<Downloaded, SlackCallError> => {
+  if (session.auth.kind === "browser") {
+    if (slackFileUrl(url) === undefined) {
+      return Effect.fail(
+        new SlackTransportFailure({
+          method: DOWNLOAD,
+          detail: `refused to fetch ${url} with the Slack session: not an https Slack URL`,
+        })
+      );
+    }
+    return browserDownload(DOWNLOAD, url).pipe(
+      Effect.flatMap((file) =>
+        file.status >= 200 && file.status < 300
+          ? Effect.succeed({ bytes: file.bytes, contentType: file.contentType })
+          : Effect.fail(new SlackApiFailure({ method: DOWNLOAD, slackError: `http_${file.status}` }))
+      )
+    );
+  }
+
   const [token] = tokenCandidates(session.auth, "workspace");
   const cookie = cookieHeader(session.auth);
 

@@ -25,7 +25,16 @@ const BearerAuth = Schema.Struct({
   token: RedactedString,
 });
 
-export const SlackAuth = Schema.Union([SessionAuth, BearerAuth]).pipe(
+/**
+ * The signed-in Slack tab in the ego browser. Enterprise Grid ends a session
+ * whose cookie is used outside its browser, so this credential stores no secret:
+ * every call runs inside that tab.
+ */
+const BrowserAuth = Schema.Struct({
+  kind: Schema.Literal("browser"),
+});
+
+export const SlackAuth = Schema.Union([SessionAuth, BearerAuth, BrowserAuth]).pipe(
   Schema.toTaggedUnion("kind")
 );
 export type SlackAuth = typeof SlackAuth.Type;
@@ -66,6 +75,7 @@ export const tokenCandidates = (
   auth: SlackAuth,
   scope: TokenScope
 ): ReadonlyArray<Redacted.Redacted<string>> => {
+  if (auth.kind === "browser") return [];
   if (auth.kind === "bearer") return [auth.token];
 
   const ordered =

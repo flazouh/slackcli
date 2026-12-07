@@ -6,6 +6,7 @@ import { explain } from "../domain/errors.ts";
 import type { ChannelNotFound, SlackCallError } from "../domain/errors.ts";
 import { fileKind, fileRows, isHuddleTranscript } from "../domain/files.ts";
 import type { FileRow } from "../domain/files.ts";
+import type { SlackAuth } from "../domain/session.ts";
 import {
   mentionedIds,
   messageText,
@@ -109,7 +110,7 @@ export interface IdentityView {
   readonly teamId: string;
   readonly workspace: string | undefined;
   readonly host: string;
-  readonly credential: "session" | "bearer";
+  readonly credential: SlackAuth["kind"];
 }
 
 export interface HuddleView {
